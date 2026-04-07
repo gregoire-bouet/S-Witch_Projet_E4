@@ -1,0 +1,28 @@
+
+
+
+numpy==1.26.4
+fastapi==0.104.0
+uvicorn==0.24.0
+httpx==0.24.1
+python-dotenv==1.0.0
+langchain==0.3.28
+langchain-core==0.3.83 
+openai>=1.6.1,<2.0.0
+paramiko==3.3.0
+scapy==2.5.0
+netmiko==4.2.0
+python-dotenv>=1.0.0
+langchain-core>=0.1.0
+langchain-openai==0.3.35
+pydantic>=2.0.0
+pydantic-core>=2.0.0
+langchain-community==0.3.28
+langchain-text-splitters==0.3.11
+
+# Optional but recommended
+langserve>=0.0.30  # Si vous voulez garder l'import original dans utils.py
+openai>=1.0.0
+
+# Async support
+aiohttp>=3.8.0

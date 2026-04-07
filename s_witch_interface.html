@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S-Witch — Network Config Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --accent: #00c896;
+    --accent2: #0099ff;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --user-bubble: #1a2a3a;
+    --ai-bubble: #0f2018;
+    --code-bg: #161b22;
+    --danger: #f85149;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---- Header ---- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 14px; font-weight: 700; color: #000;
+  }
+
+  .logo-text {
+    font-family: var(--mono); font-weight: 700; font-size: 18px;
+    color: var(--accent); letter-spacing: 2px;
+  }
+
+  .logo-sub { font-size: 11px; color: var(--text2); letter-spacing: 1px; }
+
+  .header-right { display: flex; align-items: center; gap: 12px; }
+
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,200,150,.4); }
+    50% { box-shadow: 0 0 0 6px rgba(0,200,150,0); }
+  }
+
+  .status-text { font-size: 12px; color: var(--text2); font-family: var(--mono); }
+
+  .btn-reset {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text2); padding: 5px 12px; border-radius: 6px;
+    font-size: 12px; cursor: pointer; font-family: var(--mono);
+    transition: all .15s;
+  }
+  .btn-reset:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* ---- Main layout ---- */
+  main {
+    display: flex; flex: 1; overflow: hidden;
+  }
+
+  /* ---- Sidebar: topology ---- */
+  aside {
+    width: 280px; flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 14px 16px 10px;
+    font-size: 11px; font-family: var(--mono); letter-spacing: 1.5px;
+    color: var(--accent); text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .sidebar-header svg { flex-shrink: 0; }
+
+  #topology-input {
+    flex: 1;
+    background: transparent; border: none; outline: none;
+    resize: none; padding: 14px 16px;
+    font-family: var(--mono); font-size: 11px; color: var(--text);
+    line-height: 1.6;
+  }
+
+  #topology-input::placeholder { color: var(--text2); }
+
+  .topology-footer {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 10px; font-family: var(--mono); color: var(--text2);
+  }
+
+  /* ---- Chat area ---- */
+  .chat-container {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  #chat-log {
+    flex: 1; overflow-y: auto; padding: 20px 24px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  #chat-log::-webkit-scrollbar { width: 6px; }
+  #chat-log::-webkit-scrollbar-track { background: transparent; }
+  #chat-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .message {
+    display: flex; gap: 12px; animation: fadeUp .2s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; font-family: var(--mono);
+  }
+
+  .avatar.ai { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #000; }
+  .avatar.user { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+  .bubble {
+    max-width: 72%; padding: 12px 16px; border-radius: 12px;
+    font-size: 13.5px; line-height: 1.65; white-space: pre-wrap;
+  }
+
+  .message.user .bubble {
+    background: var(--user-bubble);
+    border: 1px solid #243040;
+    border-bottom-right-radius: 3px;
+  }
+
+  .message.ai .bubble {
+    background: var(--ai-bubble);
+    border: 1px solid #1a3025;
+    border-bottom-left-radius: 3px;
+  }
+
+  /* Code blocks in AI replies */
+  .bubble code {
+    font-family: var(--mono); font-size: 11.5px;
+    background: var(--code-bg); padding: 0 4px; border-radius: 3px;
+    color: var(--accent);
+  }
+
+  .bubble pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; margin: 8px 0;
+    overflow-x: auto; font-family: var(--mono); font-size: 11px;
+    line-height: 1.55; color: var(--text);
+  }
+
+  .device-block {
+    margin: 6px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+
+  .device-block-header {
+    background: var(--surface2); padding: 6px 12px;
+    font-family: var(--mono); font-size: 11px; color: var(--accent2);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .device-block-header span.tag {
+    font-size: 9px; background: var(--accent2); color: #000;
+    padding: 1px 5px; border-radius: 3px; font-weight: 700;
+  }
+
+  .device-block pre {
+    margin: 0; border: none; border-radius: 0; background: #0a0f14;
+    padding: 10px 14px; font-size: 10.5px;
+  }
+
+  /* Thinking indicator */
+  .thinking { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
+  .thinking span { font-size: 12px; color: var(--text2); font-family: var(--mono); }
+  .dots span { display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent); animation: blink 1.2s infinite; }
+  .dots span:nth-child(2) { animation-delay: .2s; }
+  .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+
+  /* Stage progress bar (visible during loading) */
+  .stage-bar {
+    display: none; gap: 6px; padding: 0 24px 12px;
+  }
+  .stage-bar.active { display: flex; }
+  .stage-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .stage-item .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--border);
+    transition: background .3s;
+  }
+  .stage-item.done .dot { background: var(--accent); }
+  .stage-item.active .dot { background: var(--accent2); animation: pulse 1s infinite; }
+  .stage-item label { font-size: 9px; font-family: var(--mono); color: var(--text2); text-align: center; }
+
+  /* ---- Input zone ---- */
+  .input-zone {
+    border-top: 1px solid var(--border); padding: 14px 24px;
+    background: var(--surface);
+  }
+
+  .input-row {
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+
+  #question-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 10px 14px;
+    font-size: 13.5px; font-family: var(--sans); resize: none;
+    outline: none; min-height: 44px; max-height: 140px; line-height: 1.5;
+    transition: border-color .15s;
+  }
+
+  #question-input:focus { border-color: var(--accent); }
+  #question-input::placeholder { color: var(--text2); }
+
+  #send-btn {
+    background: var(--accent); color: #000; border: none;
+    width: 44px; height: 44px; border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s; flex-shrink: 0;
+  }
+
+  #send-btn:hover { background: #00e0ac; }
+  #send-btn:disabled { background: var(--border); cursor: not-allowed; }
+
+  .input-hint {
+    margin-top: 6px; font-size: 10px; color: var(--text2); font-family: var(--mono);
+    display: flex; justify-content: space-between;
+  }
+
+  /* History count pill */
+  #history-count {
+    background: var(--surface2); border: 1px solid var(--border);
+    padding: 1px 8px; border-radius: 10px; font-size: 10px;
+    font-family: var(--mono); color: var(--text2);
+  }
+
+  /* Empty state */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    color: var(--text2); text-align: center;
+  }
+
+  .empty-state .big { font-size: 32px; opacity: .15; font-family: var(--mono); font-weight: 700; }
+  .empty-state p { font-size: 13px; max-width: 300px; line-height: 1.6; }
+
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; justify-content: center; }
+
+  .sug-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); padding: 6px 12px; border-radius: 20px;
+    font-size: 11.5px; cursor: pointer; font-family: var(--sans);
+    transition: all .15s;
+  }
+  .sug-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* API URL config */
+  .api-row {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  }
+
+  #api-url {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); border-radius: 7px; padding: 5px 10px;
+    font-size: 11px; font-family: var(--mono); outline: none;
+    transition: border-color .15s;
+  }
+  #api-url:focus { border-color: var(--accent2); color: var(--text); }
+
+  .api-label { font-size: 10px; color: var(--text2); font-family: var(--mono); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">SW</div>
+    <div>
+      <div class="logo-text">S-WITCH</div>
+      <div class="logo-sub">Switch Configuration Assistant</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-dot" id="status-dot"></div>
+    <div class="status-text" id="status-text">Ready</div>
+    <button class="btn-reset" onclick="resetChat()">↺ Reset</button>
+  </div>
+</header>
+
+<main>
+  <!-- Sidebar: Network Topology -->
+  <aside>
+    <div class="sidebar-header">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="3" r="2" stroke="var(--accent)" stroke-width="1.5"/>
+        <circle cx="3" cy="13" r="2" stroke="var(--accent)" stroke-width="1.5"/>
+        <circle cx="13" cy="13" r="2" stroke="var(--accent)" stroke-width="1.5"/>
+        <line x1="8" y1="5" x2="3" y2="11" stroke="var(--accent)" stroke-width="1.2"/>
+        <line x1="8" y1="5" x2="13" y2="11" stroke="var(--accent)" stroke-width="1.2"/>
+      </svg>
+      Network Topology
+    </div>
+    <textarea id="topology-input" placeholder='Paste topology JSON here...
+
+Example:
+{
+  "node_info": [...],
+  "link_info": [...]
+}'></textarea>
+    <div class="topology-footer" id="topo-info">No topology loaded</div>
+  </aside>
+
+  <!-- Chat -->
+  <div class="chat-container">
+    <div id="chat-log">
+      <div class="empty-state" id="empty-state">
+        <div class="big">S~W</div>
+        <p>Describe your network requirements in natural language. S-Witch will generate the CLI commands for each device.</p>
+        <div class="suggestions">
+          <button class="sug-btn" onclick="useSuggestion(this)">Enable ping between all nodes</button>
+          <button class="sug-btn" onclick="useSuggestion(this)">Block traffic from PC3 to PC1</button>
+          <button class="sug-btn" onclick="useSuggestion(this)">Separate broadcast domains of PC4 and PC5</button>
+          <button class="sug-btn" onclick="useSuggestion(this)">Configure OSPF on all routers</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage progress -->
+    <div class="stage-bar" id="stage-bar">
+      <div class="stage-item" id="s1"><div class="dot"></div><label>Résumé historique</label></div>
+      <div class="stage-item" id="s2"><div class="dot"></div><label>Blueprint réseau</label></div>
+      <div class="stage-item" id="s3"><div class="dot"></div><label>Allocation IP</label></div>
+      <div class="stage-item" id="s4"><div class="dot"></div><label>CLI par device</label></div>
+    </div>
+
+    <!-- Input zone -->
+    <div class="input-zone">
+      <div class="api-row">
+        <span class="api-label">API URL</span>
+        <input id="api-url" type="text" value="http://localhost:8000/chat" placeholder="http://localhost:8000/chat">
+        <span id="history-count">0 échanges</span>
+      </div>
+      <div class="input-row">
+        <textarea id="question-input" placeholder="Describe your network configuration requirement…" rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button id="send-btn" onclick="sendMessage()" title="Send (Ctrl+Enter)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">
+        <span>Ctrl+Enter to send</span>
+        <span id="question-chars">0 chars</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ---- State ----
+  let chatHistory = [];  // Array of [question, answer] pairs
+  let isLoading = false;
+
+  // ---- UI helpers ----
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+    document.getElementById('question-chars').textContent = el.value.length + ' chars';
+  }
+
+  function handleKey(e) {
+    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+  }
+
+  function useSuggestion(btn) {
+    const q = document.getElementById('question-input');
+    q.value = btn.textContent;
+    autoResize(q);
+    q.focus();
+  }
+
+  function updateHistoryCount() {
+    document.getElementById('history-count').textContent = chatHistory.length + ' échange' + (chatHistory.length !== 1 ? 's' : '');
+  }
+
+  function setStatus(text, active) {
+    document.getElementById('status-text').textContent = text;
+    const dot = document.getElementById('status-dot');
+    dot.style.background = active ? 'var(--accent2)' : 'var(--accent)';
+  }
+
+  function setStage(n) {
+    ['s1','s2','s3','s4'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      el.className = 'stage-item' + (i < n-1 ? ' done' : i === n-1 ? ' active' : '');
+    });
+  }
+
+  function scrollBottom() {
+    const log = document.getElementById('chat-log');
+    log.scrollTop = log.scrollHeight;
+  }
+
+  // ---- Message rendering ----
+  function appendMessage(role, content, isRaw = false) {
+    const log = document.getElementById('chat-log');
+    const empty = document.getElementById('empty-state');
+    if (empty) empty.remove();
+
+    const div = document.createElement('div');
+    div.className = 'message ' + role;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar ' + role;
+    avatar.textContent = role === 'ai' ? 'SW' : 'You';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    if (isRaw) {
+      bubble.innerHTML = content;
+    } else {
+      bubble.textContent = content;
+    }
+
+    div.appendChild(avatar);
+    div.appendChild(bubble);
+    log.appendChild(div);
+    scrollBottom();
+    return bubble;
+  }
+
+  function appendThinking() {
+    const log = document.getElementById('chat-log');
+    const div = document.createElement('div');
+    div.className = 'message ai';
+    div.id = 'thinking-msg';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar ai';
+    avatar.textContent = 'SW';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble thinking';
+    bubble.innerHTML = `<div class="dots"><span></span><span></span><span></span></div><span>Processing…</span>`;
+
+    div.appendChild(avatar);
+    div.appendChild(bubble);
+    log.appendChild(div);
+    scrollBottom();
+  }
+
+  function removeThinking() {
+    const el = document.getElementById('thinking-msg');
+    if (el) el.remove();
+  }
+
+  // ---- Format API results ----
+  function formatResults(results) {
+    // results is an array of device objects: { device, command, comment }
+    let html = '<div style="margin-bottom:6px;font-size:12px;color:var(--text2)">Generated CLI commands for <strong style="color:var(--accent)">' + results.length + ' device(s)</strong>:</div>';
+
+    results.forEach(r => {
+      const device = r.device || r.name || '?';
+      const cmd = (r.command || '').trim();
+      const comment = r.comment || r.desc || '';
+      html += `<div class="device-block">
+        <div class="device-block-header">
+          <span class="tag">${getDeviceType(device)}</span>
+          ${device}
+          ${comment ? `<span style="margin-left:auto;font-size:10px;color:var(--text2);font-weight:300">${comment}</span>` : ''}
+        </div>
+        <pre>${cmd || '# No command required'}</pre>
+      </div>`;
+    });
+    return html;
+  }
+
+  function getDeviceType(name) {
+    if (/^R\d/i.test(name)) return 'Router';
+    if (/switch/i.test(name)) return 'Switch';
+    if (/^PC\d/i.test(name)) return 'PC';
+    return 'Node';
+  }
+
+  // ---- Main send ----
+  async function sendMessage() {
+    if (isLoading) return;
+
+    const qEl = document.getElementById('question-input');
+    const question = qEl.value.trim();
+    if (!question) return;
+
+    const topoRaw = document.getElementById('topology-input').value.trim();
+    let topology = topoRaw;
+
+    // Validate topology JSON if provided
+    if (topoRaw) {
+      try { JSON.parse(topoRaw); }
+      catch (e) {
+        appendMessage('ai', '⚠️ Topology JSON is invalid. Please check the format in the sidebar.', false);
+        return;
+      }
+    }
+
+    const apiUrl = document.getElementById('api-url').value.trim();
+
+    // UI: disable input
+    isLoading = true;
+    qEl.value = '';
+    autoResize(qEl);
+    document.getElementById('send-btn').disabled = true;
+    setStatus('Processing…', true);
+    document.getElementById('stage-bar').classList.add('active');
+
+    // Show user message
+    appendMessage('user', question);
+
+    // Show thinking
+    appendThinking();
+
+    // Simulate stage progression
+    setStage(1);
+    const stageTimer = setInterval(() => {
+      const cur = ['s1','s2','s3','s4'].findIndex(id => document.getElementById(id).classList.contains('active'));
+      if (cur < 3) setStage(cur + 2);
+    }, 1800);
+
+    try {
+      const payload = {
+        chat_history: chatHistory,
+        topology: topology || '{}',
+        question: question
+      };
+
+      const resp = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      clearInterval(stageTimer);
+      setStage(5); // all done
+
+      if (!resp.ok) throw new Error('HTTP ' + resp.status + ' — ' + resp.statusText);
+
+      const data = await resp.json();
+      removeThinking();
+
+      // data is expected to be an array of device results
+      let answer;
+      if (Array.isArray(data)) {
+        const html = formatResults(data);
+        appendMessage('ai', html, true);
+        answer = data.map(r => `${r.device || r.name}: ${r.command || ''}`).join('\n');
+      } else if (data.result) {
+        answer = JSON.stringify(data.result);
+        appendMessage('ai', answer, false);
+      } else {
+        answer = JSON.stringify(data);
+        appendMessage('ai', answer, false);
+      }
+
+      // ✅ Update chat history with the new exchange
+      chatHistory.push([question, answer]);
+      updateHistoryCount();
+      updateTopoInfo(topoRaw);
+
+    } catch (err) {
+      clearInterval(stageTimer);
+      removeThinking();
+
+      // Demo mode: show mock result when API is unreachable
+      if (err.message.includes('Failed to fetch') || err.message.startsWith('HTTP')) {
+        const mockResults = [
+          { device: 'R1', command: 'enable\nconfigure terminal\ninterface GigabitEthernet1/0\nip address 192.168.1.1 255.255.255.0\nno shutdown\nexit\nrouter ospf 1\nnetwork 192.168.1.0 0.0.0.255 area 0\nexit\ncopy running-config startup-config', comment: 'Configure R1 interfaces and OSPF routing' },
+          { device: 'PC1', command: 'ip 192.168.1.2 /24 192.168.1.1', comment: 'Set IP, subnet mask and default gateway' },
+          { device: 'PC2', command: 'ip 192.168.1.3 /24 192.168.1.1', comment: 'Set IP, subnet mask and default gateway' },
+        ];
+        const html = '<div style="padding:6px 10px;background:#1a1200;border:1px solid #443300;border-radius:6px;font-size:11px;color:#998855;margin-bottom:10px;font-family:var(--mono)">⚠ API unreachable — showing demo response</div>' + formatResults(mockResults);
+        appendMessage('ai', html, true);
+        const answer = '[demo] ' + question;
+        chatHistory.push([question, answer]);
+        updateHistoryCount();
+      } else {
+        appendMessage('ai', '❌ Error: ' + err.message);
+      }
+    }
+
+    // Reset UI
+    isLoading = false;
+    document.getElementById('send-btn').disabled = false;
+    setStatus('Ready', false);
+    document.getElementById('stage-bar').classList.remove('active');
+    ['s1','s2','s3','s4'].forEach(id => document.getElementById(id).className = 'stage-item');
+  }
+
+  function updateTopoInfo(raw) {
+    const info = document.getElementById('topo-info');
+    if (!raw) { info.textContent = 'No topology loaded'; return; }
+    try {
+      const t = JSON.parse(raw);
+      const nodes = (t.node_info || []).length;
+      const links = (t.link_info || []).length;
+      info.textContent = `${nodes} nodes · ${links} links`;
+    } catch { info.textContent = 'Topology loaded'; }
+  }
+
+  // Live topology info update
+  document.getElementById('topology-input').addEventListener('input', function() {
+    updateTopoInfo(this.value.trim());
+  });
+
+  function resetChat() {
+    if (chatHistory.length === 0) return;
+    if (!confirm('Reset conversation history? This cannot be undone.')) return;
+    chatHistory = [];
+    updateHistoryCount();
+    const log = document.getElementById('chat-log');
+    log.innerHTML = `<div class="empty-state" id="empty-state">
+      <div class="big">S~W</div>
+      <p>Describe your network requirements in natural language. S-Witch will generate the CLI commands for each device.</p>
+      <div class="suggestions">
+        <button class="sug-btn" onclick="useSuggestion(this)">Enable ping between all nodes</button>
+        <button class="sug-btn" onclick="useSuggestion(this)">Block traffic from PC3 to PC1</button>
+        <button class="sug-btn" onclick="useSuggestion(this)">Separate broadcast domains of PC4 and PC5</button>
+        <button class="sug-btn" onclick="useSuggestion(this)">Configure OSPF on all routers</button>
+      </div>
+    </div>`;
+  }
+</script>
+</body>
+</html>

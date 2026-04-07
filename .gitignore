@@ -1,0 +1,43 @@
+# Environnements virtuels
+venv/
+env/
+
+# Jupyter
+jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Fichiers sensibles
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs et bases de données
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Fichiers binaires (évite les gros fichiers)
+*.dll
+*.exe
+*.so
+*.dylib
+*.pkl
+*.pickle

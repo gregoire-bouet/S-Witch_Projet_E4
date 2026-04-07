@@ -1,0 +1,6 @@
+jupyter
+.env
+
+api/db/faiss/*venv/
+__pycache__/
+*.pyc
